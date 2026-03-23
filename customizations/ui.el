@@ -13,11 +13,11 @@
 	 display-buffer-pop-up-window)))
 
 (setq display-buffer-alist
-      '(("*Help*"
-	 (display-buffer-reuse-mode-window
-	  display-buffer-use-least-recent-window
-	  display-buffer-pop-up-window)
-	  )))
+      `((,(rx string-start
+              "*"
+              (or "Help" "ag"))
+	 (display-buffer-reuse-window
+          display-buffer-pop-up-window))))
 
 (when (window-system)
   (scroll-bar-mode -1)
@@ -30,8 +30,8 @@
 (set-cursor-color "steel blue")
 (setq use-short-answers t)
 
-(set-frame-font "JetBrains Mono" nil t)
-(set-face-attribute 'default nil :height 135)
+;; (set-frame-font "JetBrains Mono" nil t)
+(set-face-attribute 'default nil :height 200)
 
 (eval-after-load "faces"
   (progn
@@ -63,5 +63,7 @@
   :custom-face
   (dictionary-word-definition-face
    ((t (:family "JetBrains"
-	:font "JetBrains Mono Bold 16"
+	:font "JetBrains Mono Bold 13"
 	:foreground "Lightsteelblue1")))))
+
+(setq recenter-redisplay nil)

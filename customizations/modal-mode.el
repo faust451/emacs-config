@@ -14,7 +14,9 @@
   '(
     (?d . save-all)
     (?s . isearch-forward-symbol-at-point)
-    (?\C-\: . project-find-file)))
+    (?\C-\: keymap
+	    (?: . project-find-file)
+	    (?g . revert-buffer-quick))))
 
 (defvar movements-map
   '(
@@ -25,15 +27,12 @@
 
     (?e . next-line)
     (?i . previous-line)
-    (?u . paredit-backward)
-    (?y . paredit-forward)
+    (?u . backward-word)
+    (?y . forward-word)
     (?o . forward-char)
     (?n . backward-char)
-    (?l . backward-up-list)
-    (?\: . down-list)
-    ;; (?l . sp-beginning-of-sexp)		;
-    ;; (?\: . sp-end-of-sexp)
-    ))
+    (?l . back-to-indentation)		;
+    (?\: . end-of-line)))
 
 (defvar mark-map
   '(
@@ -43,24 +42,25 @@
     (?s . er/mark-symbol)
     (?g . mark-line)))
 
-(defvar foo `(a b c))
-
 (defvar common-keys-mode-map
   `(
     (?\C-o . newline-and-indent)
      (?\C-0 . winner-undo)
      (?\C-9 . winner-redo)))
 
- 
+;; (?a keymap
+;; 	(?l . jump-last-edit)
+;; 	(?a . jump-prev-edit)
+;; 	(?o . comment-line))
 (defvar modal-mode-map
   `(keymap
     ,@movements-map
     (?g . modal-take)
-    (?\  . modal-copy)
+    
+
     (?a keymap
- 	(?l . jump-last-edit)
- 	(?a . jump-prev-edit)
- 	(?o . comment-line))
+	(?o . comment-line))
+
     (?c . x-abbr-ins)
     (?\C-d . dired-default)
     (?t . switch-modal-to-insert)
@@ -77,8 +77,10 @@
 
     (?\C-b . x-abbr-expand-wrap-region)
     (?\C-p . x-join-line)
-    (?\C-9 . paredit-wrap-sexp)
-    (?p . copy-line)
+
+    (?p keymap
+	(?p . er/mark-outside-pairs)
+	(?d . er/mark-defun))
     (?\C-l . yank-and-indent)
     (?\C-u . yank-down-line)
     (?\C-y . yank-up-line)
@@ -96,8 +98,6 @@
     
     (remap keymap (self-insert-command . ignore))
     (,meta-prefix-char keymap
-		       (?q . indent-region))
-    (,meta-prefix-char keymap
 		       (?u . insert-newline-down)
 		       (?y . insert-newline-up))
     
@@ -105,12 +105,14 @@
 
 (defvar insert-mode-map
   `(keymap
-    (?\C-i . company-complete)
     (?\C-m . upper-case-next-char)
-    (?( . insert-brackets-b)
+    (?\; . upper-case-next-char)
+    (?9 . insert-brackets-b)
     (?\[ . insert-brackets-a)
     (?\{ . insert-brackets-c)
     (?\C-l . yank-and-indent)
+    (?2 . insert-single-quote)
+    (?3 . insert-quotes)
     (?\C-t . switch-insert-to-modal)
     (,meta-prefix-char keymap ,@movements-map)
     ,@common-keys-mode-map))
@@ -120,14 +122,21 @@
     (,meta-prefix-char keymap ,@movements-map)
  ))
 
+(defun cursor-bar ()                                                                          
+    (when (not (display-graphic-p))
+      (send-string-to-terminal "\e[6 q")))
+
+(defun cursor-box ()
+  (when (not (display-graphic-p))
+    (send-string-to-terminal "\e[2 q")))
+
 (define-minor-mode insert-mode
   "Insert mode"
   :lighter " I"
   :keymap insert-mode-map
   (if insert-mode
-      (progn
-	(send-string-to-terminal "\033[5 q"))))
-;; '(setq cursor-type 'box)
+      (cursor-bar)))
+
 (define-minor-mode base-cmd-mode
   "Insert mode"
   :lighter " B"
@@ -139,7 +148,6 @@
   ;;:global nil 
   :keymap modal-mode-map
   (if modal-mode
-      (send-string-to-terminal "\033[0 q")
-      '(setq cursor-type 'box)))
+      (cursor-box)))
 
 ;; (advice-add 'keyboard-quit :before 'switch-to-modal)

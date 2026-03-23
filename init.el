@@ -15,14 +15,13 @@
 (add-to-list 'load-path "~/.emacs.d/elpa")
 (add-to-list 'load-path "~/.emacs.d/libs/")
 
-
-;(setq gc-cons-threshold 10000000)
-;(unless package-archive-contents
-;    (package-refresh-contents))
+					;(setq gc-cons-threshold 10000000)
+					;(unless package-archive-contents
+					;    (package-refresh-contents))
 
 (dolist (package '(use-package keyfreq dash dracula-theme))
- (unless (package-installed-p package)
-         (package-install package)))
+  (unless (package-installed-p package)
+    (package-install package)))
 
 ;; (setq use-package-always-ensure t)
 
@@ -44,38 +43,34 @@
     (make-face-unitalic 'font-lock-type-face)
     (make-face-unitalic 'font-lock-builtin-face)))
 
-(use-package keyfreq
-  :config
-  (keyfreq-mode 1)
-  (keyfreq-autosave-mode 1))
-
-(use-package paredit)
-(use-package smartparens
-  :bind
-  (:map modal-mode-map
-	("<DEL>" . paredit-backward-delete)
-	;; ("l" . sp-backward-up-sexp)
-	;; (":" . sp-backward-down-sexp)
-	("l" . backward-up-list)
-	(":" . down-list)
-	("C-o" . sp-newline)
-	("C-c o" . sp-forward-slurp-sexp)
-	("C-c m" . sp-backward-slurp-sexp)
-	("M-o" . sp-end-of-sexp)
-	("M-n" . sp-beginning-of-sexp)))
+(use-package winner
+  :ensure nil
+  :bind* (("C-c l" . winner-undo)
+          ("C-c :" . winner-redo)))
 
 (dolist (file '("ui.el"
+		"gpg.el"
 		"wayland.el"
-		"init-modes.el"
-		"chatgpt.el"
+		"elisp.el"
+		"moon-mode.el"
+		"org-mode.el"
+		"chatgpt"
+		"claude.el"
+		"ruby.el"
 		"go.el"
 		"clojure.el"
-		"editing.el"))
+		"editing.el"
+		"init-modes.el"))
   (load file))
 
 ;; (setq-default modal-mode t)
 (setq-default eldoc-mode -1)
 
+(use-package persistent-scratch
+  :init
+  (persistent-scratch-autosave-mode 1))
+
+(use-package cider)
 ;; Codex Completion Package
 (use-package magit
   :init
@@ -85,21 +80,27 @@
 	("m" . magit)
 	("y" . magit-checkout)))
 
-(setq gptel-api-key
-      "")
-
-(use-package company
+(use-package corfu
+  :hook (after-init . global-corfu-mode)
   :bind
-  (:map company-active-map
-	("C-e" . company-select-next)
-	("C-i" . company-select-previous))
-  :config
-  (setq company-idle-delay nil))
+  (("TAB" . completion-at-point)
+   :map corfu-map
+   ("C-e" . corfu-next)
+   ("C-i" . corfu-previous))
+  :custom
+  (corfu-auto nil)
+  (corfu-count 15)
+  (corfu-popupinfo-delay 0)
+  (corfu-popupinfo-max-height 20)
+  (corfu-popupinfo-max-width 250)
+  :init
+  (corfu-popupinfo-mode))
 
-(use-package aider
+(use-package corfu-terminal
+  :after corfu
   :config
-  (setq aider-args '("--model" "gemini"))
-  (setenv "GEMINI_API_KEY" ""))
+  (unless (display-graphic-p)
+    (corfu-terminal-mode +1)))
 
 (use-package clj-refactor)
 
@@ -108,28 +109,46 @@
 ;; paredit-forward-barf-sexp
 ;; paredit-forward-slurp-sexp
 
-(global-set-key (kbd "C-n") 'next-line)
+;; (global-set-key (kbd "C-n") 'next-line)
 (global-set-key (kbd "C-<return>") 'execute-extended-command)
-(selectrum-prescient-mode +1)
 ;; (use-package selectrum-prescient)
 
-(use-package selectrum
-  :config (set-face-attribute 'selectrum-current-candidate nil
-			      :foreground "yellow"
-			      :background nil)
+;; (use-package selectrum
+;;   :config (set-face-attribute 'selectrum-current-candidate nil
+;; 			      :foreground "yellow"
+;; 			      :background nil)
   
-  :bind
-  (:map selectrum-minibuffer-map
-	;; ("C-g" . abort-recursive-edit)
-	("C-o" . abort-recursive-edit)
-	("C-o" . selectrum-select-current-candidate)
-	("C-e" . next-line)
-     	("C-i" . previous-line)))
+;;   :bind
+;;   (:map selectrum-minibuffer-map
+;; 	;; ("C-g" . abort-recursive-edit)
+;; 	("C-o" . abort-recursive-edit)
+;; 	("C-o" . selectrum-select-current-candidate)
+;; 	("C-e" . next-line)
+;;      	("C-i" . previous-line)))
 
-(use-package expand-region
-  :bind (
-	 :map modal-mode-map
-	 ("p" . er/expand-region)))
+(use-package orderless
+  :custom
+  ;; Configure a custom style dispatcher (see the Consult wiki)
+  ;; (orderless-style-dispatchers '(+orderless-consult-dispatch orderless-affix-dispatch))
+  ;; (orderless-component-separator #'orderless-escapable-split-on-space)
+  (completion-styles '(orderless basic))
+  (completion-category-overrides '((file (styles partial-completion))))
+  (completion-category-defaults nil) ;; Disable defaults, use our settings
+  (completion-pcm-leading-wildcard t)) ;; Emacs 31: partial-completion behaves like substring
+
+(use-package vertico
+  :custom
+  (vertico-cycle t)
+  :bind
+  (:map vertico-map
+	("C-e" . vertico-next)
+	("C-i" . vertico-previous))
+  :init
+  (vertico-mode))
+
+(savehist-mode 1)
+
+(use-package expand-region)
 
 (require 'dired)
 (use-package dired
@@ -153,7 +172,7 @@
 
 ;; (load "patch.el")
 
-(custom-set-variables
+
  ;; custom-set-variables was added by Custom.
  ;; If you edit it by hand, you could mess it up, so be careful.
  ;; Your init file should contain only one such instance.
@@ -258,29 +277,64 @@
      "c7000071e9302bee62fbe0072d53063da398887115ac27470d664f9859cdd41d"
      default))
  '(elfeed-feeds
-   '("https://pivot-to-ai.com/feed/" "https://pivot-to-ai.com/"
-     "https://eidel.io/feed" "https://eidel.io/"))
+   '("https://simonwillison.net/atom/everything/"
+     "https://eli.thegreenplace.net/feeds/all.atom.xml"
+     "https://insideclojure.org/feed.xml"
+     "https://clojure-goes-fast.com/blog/atom.xml"
+     "https://cuddly-octo-palm-tree.com/feed.xml"
+     "https://aartaka.me/rss.xml" "https://pivot-to-ai.com/feed/"
+     "https://pivot-to-ai.com/" "https://eidel.io/feed"
+     "https://eidel.io/"))
  '(ignored-local-variable-values
    '((eval modify-syntax-entry 43 "'") (eval modify-syntax-entry 36 "'")
      (eval modify-syntax-entry 126 "'")))
  '(package-selected-packages
-   '(ag aider better-shell cider clj-refactor clojure-ts-mode company
-	dracula-theme elfeed emojify eshell-vterm expand-region
-	flycheck-clj-kondo focus geiser-guile go go-mode gptel guix
-	helm-clojuredocs iedit image-dired+ inf-clojure
-	ivy-clojuredocs kbd-mode keyfreq lsp-mode magit markdown-mode
-	multi-term multiple-cursors orderless org-roam paredit
-	perfect-margin prettier prettier-js rjsx-mode rust-mode
-	selectrum-prescient smartparens sway tablist term+
-	terminal-here treepy typescript-mode verb vterm yaml))
+   '(ag aider better-shell cider clj-decompiler clj-refactor
+	clojure-ts-mode company docker-compose-mode doct dracula-theme
+	elfeed emojify eshell-vterm expand-region flycheck-clj-kondo
+	focus geiser-guile go go-mode gptel guix helm-clojuredocs
+	iedit image-dired+ inf-clojure ivy-clojuredocs kbd-mode
+	keyfreq lsp-mode magit markdown-mode multi-term
+	multiple-cursors nginx-mode orderless org-roam org-web-tools
+	paredit perfect-margin persistent-scratch prettier prettier-js
+	rjsx-mode rust-mode selectrum-prescient sensitive smartparens
+	sway tablist term+ terminal-here treepy typescript-mode verb
+	vterm yaml))
  '(package-vc-selected-packages '((kbd-mode :url "https://github.com/kmonad/kbd-mode")))
- '(warning-suppress-types '((comp))))
+ '(warning-suppress-types '((comp)))
 (custom-set-faces
  ;; custom-set-faces was added by Custom.
  ;; If you edit it by hand, you could mess it up, so be careful.
  ;; Your init file should contain only one such instance.
  ;; If there is more than one, they won't work right.
- '(dictionary-word-definition-face ((t (:family "JetBrains" :font "JetBrains Mono Bold 16" :foreground "Lightsteelblue1")))))
-(put 'dired-find-alternate-file 'disabled nil)
-
-(setq backup-directory-alist '(("." . "~/.emacs.d/.saves")))
+ '(dictionary-word-definition-face ((t (:family "JetBrains" :font "JetBrains Mono Bold 16" :foreground "Lightsteelblue1"))))
+ '(font-lock-comment-face ((t (:slant normal))))
+ '(font-lock-doc-face ((t (:slant normal))))
+ '(font-lock-keyword-face ((t (:slant normal)))))
+ (put 'dired-find-alternate-file 'disabled nil)
+ (setq backup-directory-alist '(("." . "~/.emacs.d/.saves")))
+(custom-set-variables
+ ;; custom-set-variables was added by Custom.
+ ;; If you edit it by hand, you could mess it up, so be careful.
+ ;; Your init file should contain only one such instance.
+ ;; If there is more than one, they won't work right.
+ '(package-selected-packages
+   '(ag aider better-shell claude-code clj-decompiler clj-refactor
+	company consult-gh corfu-candidate-overlay corfu-terminal djvu
+	docker-compose-mode doct dracula-theme eat elfeed emms emojify
+	eshell-vterm expand-region flycheck-clj-kondo focus geiser
+	geiser-guile ghub gist go go-mode gptel guix helm-clojuredocs
+	helm-rails iedit igist imenu-anywhere inf-clojure inf-ruby
+	inheritenv ivy-clojuredocs jarchive kbd-mode keyfreq lsp-mode
+	multi-term nginx-mode orderless org-roam org-web-tools
+	pdf-tools perfect-margin persistent-scratch prettier
+	prettier-js projectile-rails rjsx-mode rust-mode
+	selectrum-prescient sensitive smartparens sway tablist term+
+	terminal-here treepy typescript-mode verb vertico web-mode
+	xterm-color yaml))
+ '(package-vc-selected-packages
+   '((djvu3 :url "https://github.com/dalanicolai/djvu3")
+     (djvu :url "git@github.com:dalanicolai/djvu2.el.git")
+     (claude-code :url
+		  "https://github.com/stevemolitor/claude-code.el"))))
+(put 'list-timers 'disabled nil)

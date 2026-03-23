@@ -5,7 +5,6 @@
 
 (require 'use-package)
 (require 'uniquify)
-(require 'selectrum)
 (require 'recentf)
 (require 'saveplace)
 (require 'modal-mode)
@@ -36,7 +35,6 @@
 ;;(global-undo-fu-session-mode)
 (savehist-mode 1)
 (recentf-mode 1) 
-(selectrum-mode +1)
 ;;(selectrum-prescient-mode +1)
 ;;(prescient-persist-mode +1)
 (save-place-mode 1) 
